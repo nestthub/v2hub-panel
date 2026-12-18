@@ -103,12 +103,15 @@ services:
       - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yaml
       - grafanadata:/var/lib/grafana
 
-  certbot:
-    image: certbot/certbot
+  certbot-renew:
+    build: ./certbot-renew
     volumes:
-      - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
-    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+      - ./certbot/conf:/etc/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: /bin/sh
+    command: -c "while true; do certbot renew --webroot -w /var/www/certbot --quiet --deploy-hook 'docker exec v2hub_nginx nginx -s reload'; sleep 12h; done"
+    restart: unless-stopped
 
 volumes:
   appdata:
